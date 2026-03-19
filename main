@@ -1,0 +1,218 @@
+import os
+import pickle
+
+
+class Book:
+    def __init__(self, title, author, status="доступна"):
+        self.title = title
+        self.author = author
+        self.__status = status
+
+    def get_status(self):
+        return self.__status
+
+    def set_status(self, status):
+        self.__status = status
+
+    def __str__(self):
+        return f"{self.title} - {self.author} ({self.__status})"
+
+
+class Person:
+    def __init__(self, name):
+        self.name = name
+
+
+class User(Person):
+    def __init__(self, name):
+        super().__init__(name)
+        self.borrowed_books = []
+
+    def view_books(self, books):
+        print("Доступные книги:")
+        found = False
+        for book in books:
+            if book.get_status() == "доступна":
+                print(book)
+                found = True
+        if not found:
+            print("Сейчас нет доступных книг.")
+
+    def borrow_book(self, books):
+        title = input("Введите название книги, которую хотите взять: ")
+        for book in books:
+            if book.title.lower() == title.lower():
+                if book.get_status() == "доступна":
+                    book.set_status("выдана")
+                    self.borrowed_books.append(book.title)
+                    print(f"Вы взяли книгу '{book.title}'")
+                    return
+                else:
+                    print("Книга уже выдана!")
+                    return
+        print("Книга не найдена!")
+
+    def return_book(self, books):
+        title = input("Введите название книги, которую хотите вернуть: ")
+        if title in self.borrowed_books:
+            for book in books:
+                if book.title == title:
+                    book.set_status("доступна")
+                    self.borrowed_books.remove(title)
+                    print(f"Вы вернули книгу '{title}'")
+                    return
+        else:
+            print("Вы не брали такую книгу!")
+
+    def view_borrowed_books(self):
+        if not self.borrowed_books:
+            print("Вы не брали книги.")
+        else:
+            print("Взятые вами книги:")
+            for book in self.borrowed_books:
+                print(book)
+
+
+class Librarian(Person):
+    def add_book(self, books):
+        title = input("Введите название книги: ")
+        author = input("Введите автора книги: ")
+        books.append(Book(title, author))
+        print(f"Книга '{title}' добавлена.")
+
+    def remove_book(self, books):
+        title = input("Введите название книги для удаления: ")
+        for book in books:
+            if book.title.lower() == title.lower():
+                books.remove(book)
+                print(f"Книга '{book.title}' удалена.")
+                return
+        print("Книга не найдена!")
+
+    def register_user(self, users):
+        name = input("Введите имя нового пользователя: ")
+        for user in users:
+            if user.name.lower() == name.lower():
+                print("Такой пользователь уже зарегистрирован.")
+                return
+        users.append(User(name))
+        print(f"Пользователь '{name}' зарегистрирован.")
+
+    def view_all_users(self, users):
+        print("Список всех пользователей:")
+        if not users:
+            print("Пользователей пока нет.")
+        else:
+            for user in users:
+                print(user.name)
+
+    def view_books(self, books):
+        print("Список всех книг:")
+        if not books:
+            print("Книг пока нет.")
+        else:
+            for book in books:
+                print(book)
+
+
+def save_data(books, users, filename="library_data.pkl"):
+    data = {
+        "books": books,
+        "users": users
+    }
+    with open(filename, "wb") as file:
+        pickle.dump(data, file)
+
+
+def load_data(filename="library_data.pkl"):
+    if os.path.exists(filename):
+        try:
+            with open(filename, "rb") as file:
+                data = pickle.load(file)
+                return data.get("books", []), data.get("users", [])
+        except (pickle.PickleError, EOFError, AttributeError):
+            print("Ошибка загрузки данных. Будут созданы пустые списки.")
+    return [], []
+
+def main():
+    books, users = load_data()
+
+    print("Данные библиотеки загружены.")
+    role = input("Выберите роль (библиотекарь/пользователь): ").strip().lower()
+
+    if role == "библиотекарь":
+        name = input("Введите ваше имя: ")
+        librarian = Librarian(name)
+
+        while True:
+            print("\nДоступные действия:")
+            print("1 - Добавить книгу")
+            print("2 - Удалить книгу")
+            print("3 - Зарегистрировать нового пользователя")
+            print("4 - Просмотреть список всех пользователей")
+            print("5 - Просмотреть список всех книг")
+            print("6 - Выйти")
+
+            action = input("Выберите действие (1-7): ").strip()
+
+            if action == "1":
+                librarian.add_book(books)
+            elif action == "2":
+                librarian.remove_book(books)
+            elif action == "3":
+                librarian.register_user(users)
+            elif action == "4":
+                librarian.view_all_users(users)
+            elif action == "5":
+                librarian.view_books(books)
+            elif action == "6":
+                break
+            else:
+                print("Неверное действие!")
+
+    elif role == "пользователь":
+        name = input("Введите ваше имя: ")
+        user = None
+
+        for u in users:
+            if u.name.lower() == name.lower():
+                user = u
+                break
+
+        if not user:
+            user = User(name)
+            users.append(user)
+            print("Новый пользователь создан автоматически.")
+
+        while True:
+            print("\nДоступные действия:")
+            print("1 - Просмотреть доступные книги")
+            print("2 - Взять книгу")
+            print("3 - Вернуть книгу")
+            print("4 - Просмотреть взятые книги")
+            print("5 - Выйти")
+
+            action = input("Выберите действие (1-5): ").strip()
+
+            if action == "1":
+                user.view_books(books)
+            elif action == "2":
+                user.borrow_book(books)
+            elif action == "3":
+                user.return_book(books)
+            elif action == "4":
+                user.view_borrowed_books()
+            elif action == "5":
+                break
+            else:
+                print("Неверное действие!")
+
+    else:
+        print("Неверная роль!")
+        return
+
+    save_data(books, users)
+
+
+if __name__ == "__main__":
+    main()
